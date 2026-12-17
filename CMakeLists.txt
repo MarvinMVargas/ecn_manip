@@ -1,10 +1,11 @@
 cmake_minimum_required(VERSION 3.15)
 project(ecn_manip)
 
-# ROS packages + visp
+# ROS packages + visp + OpenCV
 find_package(ament_cmake_auto REQUIRED)
 ament_auto_find_build_dependencies()
 find_package(VISP REQUIRED COMPONENTS core)
+find_package(OpenCV REQUIRED COMPONENTS core imgproc highgui videoio dnn)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_BUILD_TYPE Debug)
@@ -30,6 +31,53 @@ ament_auto_add_executable(control control.cpp
                )
 target_link_libraries(control ecn_manip)
 
+# Hand-pose vision node (OpenCV C++)
+ament_auto_add_executable(hand_pose_node
+               src/hand_pose_node.cpp
+               src/hand_pose_estimator.cpp
+               )
+target_include_directories(hand_pose_node PRIVATE include ${OpenCV_INCLUDE_DIRS})
+target_link_libraries(hand_pose_node ${OpenCV_LIBRARIES})
+
+# KUKA KR16 hand-pose velocity controller (100 Hz DLS)
+ament_auto_add_executable(kr16_hand_control
+               src/kr16_hand_control.cpp
+               robot_kr16.cpp
+               )
+target_link_libraries(kr16_hand_control ecn_manip)
+
+# Unit test suite for hand-pose estimator and KR16 DLS controller
+ament_auto_add_executable(test_hand_control
+               src/test_hand_control.cpp
+               src/hand_pose_estimator.cpp
+               robot_kr16.cpp
+               )
+target_include_directories(test_hand_control PRIVATE include ${OpenCV_INCLUDE_DIRS})
+target_link_libraries(test_hand_control ecn_manip ${OpenCV_LIBRARIES})
+
+# Whole-arm BlazePose vision node (OpenCV C++)
+ament_auto_add_executable(arm_pose_node
+               src/arm_pose_node.cpp
+               src/arm_pose_estimator.cpp
+               )
+target_include_directories(arm_pose_node PRIVATE include ${OpenCV_INCLUDE_DIRS})
+target_link_libraries(arm_pose_node ${OpenCV_LIBRARIES})
+
+# KUKA KR16 whole-arm joint-mirroring controller (100 Hz)
+ament_auto_add_executable(kr16_arm_control
+               src/kr16_arm_control.cpp
+               robot_kr16.cpp
+               )
+target_link_libraries(kr16_arm_control ecn_manip)
+
+# Unit test suite for whole-arm BlazePose retargeting
+ament_auto_add_executable(test_arm_control
+               src/test_arm_control.cpp
+               src/arm_pose_estimator.cpp
+               )
+target_include_directories(test_arm_control PRIVATE include ${OpenCV_INCLUDE_DIRS})
+target_link_libraries(test_arm_control ${OpenCV_LIBRARIES})
+
 # Other executables
 ament_auto_add_executable(test_solvers src/test_solvers.cpp)
 target_link_libraries(test_solvers ecn_manip)
@@ -52,6 +100,11 @@ install(PROGRAMS ${ecn_manip_python} DESTINATION lib/${PROJECT_NAME})
 
 install(DIRECTORY robots launch
   DESTINATION share/${PROJECT_NAME})
+
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/models")
+  install(DIRECTORY models
+    DESTINATION share/${PROJECT_NAME})
+endif()
   
 install(DIRECTORY include/ DESTINATION include/)
 

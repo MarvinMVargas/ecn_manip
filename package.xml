@@ -10,10 +10,13 @@
 
   <buildtool_depend>ament_cmake</buildtool_depend>
   <depend>rclcpp</depend>
+  <depend>geometry_msgs</depend>
   <depend>sensor_msgs</depend>
+  <depend>std_msgs</depend>
   <depend>tf2_ros</depend>
   <depend>urdf</depend>
   <depend>urdfdom_headers</depend>
+  <depend>libopencv-dev</depend>
 
   <export>
        <build_type>ament_cmake</build_type>

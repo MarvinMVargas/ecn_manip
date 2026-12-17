@@ -53,7 +53,7 @@ class Node : public rclcpp::Node
 {
 public:
   static void init(int argc, char ** argv);
-  Node(double _rate = 100);
+  Node(double _rate = 100, const std::string &node_name = "control");
   Node(rclcpp::NodeOptions) : Node() {}
   std::unique_ptr<urdf::Model> robot() const;
   void initInterface(const std::vector<std::string> &joints);

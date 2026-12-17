@@ -10,8 +10,8 @@ void Node::init(int argc, char **argv)
   rclcpp::init(argc, argv);
 }
 
-Node::Node(double _rate)
-    : rclcpp::Node("control"), nh(this), rate(_rate)
+Node::Node(double _rate, const std::string &node_name)
+    : rclcpp::Node(node_name), nh(this, [](rclcpp::Node *){}), rate(_rate)
     , tfBuffer(get_clock()), tl(tfBuffer),
 #ifdef ROS_HEADERS_H_DEPRECATED
     br(decltype(br)::RequiredInterfaces(this->get_node_parameters_interface(),
@@ -32,10 +32,11 @@ std::unique_ptr<urdf::Model> Node::robot() const
   std::cout << "Reading robot description... " << std::flush;
   rclcpp::executors::SingleThreadedExecutor exec;
   //exec.add_node(rsp);
-  while(true)
+  while(rclcpp::ok())
   {
     exec.spin_some();
-    rsp_param->wait_for_service();
+    if(!rsp_param->wait_for_service(std::chrono::seconds(1)))
+      continue;
     const auto urdf_xml{rsp_param->get_parameter<std::string>("robot_description")};
     if(urdf_xml.empty())
       continue;
